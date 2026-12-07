@@ -1,5 +1,7 @@
 package com.example.fitness.model;
 
+import com.example.fitness.visitor.TrainingNode;
+import com.example.fitness.visitor.Visitor;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
@@ -16,7 +18,7 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Week {
+public class Week implements TrainingNode {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,5 +50,11 @@ public class Week {
     public void addSession(Session session) {
         session.setWeek(this);
         sessions.add(session);
+    }
+
+    @Override
+    public void accept(Visitor visitor) {
+        visitor.visit(this);
+        sessions.forEach(child -> child.accept(visitor));
     }
 }

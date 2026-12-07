@@ -1,6 +1,7 @@
 package com.example.fitness.service;
 
 import com.example.fitness.dto.ProgramListItem;
+import com.example.fitness.dto.ProgramSummary;
 import com.example.fitness.exception.NotFoundException;
 import com.example.fitness.model.Program;
 import com.example.fitness.model.Session;
@@ -10,6 +11,7 @@ import com.example.fitness.repository.ItemRepository;
 import com.example.fitness.repository.ProgramRepository;
 import com.example.fitness.repository.SessionRepository;
 import com.example.fitness.repository.WeekRepository;
+import com.example.fitness.visitor.SummaryVisitor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -53,6 +55,15 @@ public class ProgramService {
     public Program getProgram(Long id) {
         return programRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Programul " + id + " nu exista"));
+    }
+
+    @Transactional(readOnly = true)
+    public ProgramSummary getSummary(Long id) {
+        Program program = getProgram(id);
+
+        SummaryVisitor visitor = new SummaryVisitor();
+        program.accept(visitor);
+        return visitor.getResult();
     }
 
     public Week addWeek(Long programId, Week week) {

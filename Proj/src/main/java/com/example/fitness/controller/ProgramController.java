@@ -1,6 +1,7 @@
 package com.example.fitness.controller;
 
 import com.example.fitness.dto.ProgramListItem;
+import com.example.fitness.dto.ProgramSummary;
 import com.example.fitness.model.Program;
 import com.example.fitness.model.Session;
 import com.example.fitness.model.Week;
@@ -28,6 +29,11 @@ public class ProgramController {
     @GetMapping("/programs/{id}")
     public Program getProgram(@PathVariable Long id) {
         return programService.getProgram(id);
+    }
+
+    @GetMapping("/programs/{id}/summary")
+    public ProgramSummary getSummary(@PathVariable Long id) {
+        return programService.getSummary(id);
     }
 
     @PostMapping("/programs")
