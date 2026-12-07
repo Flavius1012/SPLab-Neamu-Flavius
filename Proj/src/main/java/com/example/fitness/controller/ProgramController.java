@@ -59,4 +59,43 @@ public class ProgramController {
     public Item addItem(@PathVariable Long id, @Valid @RequestBody Item item) {
         return programService.addItem(id, item);
     }
+
+    @PutMapping("/programs/{id}")
+    public Program updateProgram(@PathVariable Long id, @Valid @RequestBody Program program) {
+        return programService.updateProgram(id, program);
+    }
+
+    @PutMapping("/weeks/{id}")
+    public Week updateWeek(@PathVariable Long id, @Valid @RequestBody Week week) {
+        return programService.updateWeek(id, week);
+    }
+
+    @PutMapping("/sessions/{id}")
+    public Session updateSession(@PathVariable Long id, @Valid @RequestBody Session session) {
+        return programService.updateSession(id, session);
+    }
+
+    @DeleteMapping("/programs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProgram(@PathVariable Long id) {
+        programService.deleteProgram(id);
+    }
+
+    @DeleteMapping("/weeks/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteWeek(@PathVariable Long id) {
+        programService.deleteWeek(id);
+    }
+
+    @DeleteMapping("/sessions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteSession(@PathVariable Long id) {
+        programService.deleteSession(id);
+    }
+
+    @DeleteMapping("/items/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteItem(@PathVariable Long id) {
+        programService.deleteItem(id);
+    }
 }

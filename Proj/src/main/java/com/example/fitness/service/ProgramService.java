@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -101,10 +102,85 @@ public class ProgramService {
         Session session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException("Sesiunea " + sessionId + " nu exista"));
 
-        // pozitia = cati itemi are deja sesiunea (0, 1, 2, ...)
         item.setPosition(session.getItems().size());
 
         session.addItem(item);
         return itemRepository.save(item);
+    }
+
+
+    public Program updateProgram(Long id, Program changes) {
+        Program program = programRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Programul " + id + " nu exista"));
+
+        program.setName(changes.getName());
+        program.setGoal(changes.getGoal());
+        program.setLevel(changes.getLevel());
+        program.setDescription(changes.getDescription());
+        return programRepository.save(program);
+    }
+
+    public Week updateWeek(Long id, Week changes) {
+        Week week = weekRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Saptamana " + id + " nu exista"));
+
+        if (changes.getStartDate() != null) {
+            week.setStartDate(changes.getStartDate());
+        }
+        week.setFocus(changes.getFocus());
+        return weekRepository.save(week);
+    }
+
+    public Session updateSession(Long id, Session changes) {
+        Session session = sessionRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Sesiunea " + id + " nu exista"));
+
+        session.setName(changes.getName());
+        if (changes.getDate() != null) {
+            session.setDate(changes.getDate());
+        }
+        return sessionRepository.save(session);
+    }
+
+
+    public void deleteProgram(Long id) {
+        Program program = programRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Programul " + id + " nu exista"));
+
+        programRepository.delete(program);
+    }
+
+    public void deleteWeek(Long id) {
+        Week week = weekRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Saptamana " + id + " nu exista"));
+
+        Program program = week.getProgram();
+        program.getWeeks().remove(week);
+
+        List<Week> remaining = program.getWeeks().stream()
+                .sorted(Comparator.comparingInt(Week::getNumber))
+                .toList();
+        for (int i = 0; i < remaining.size(); i++) {
+            remaining.get(i).setNumber(i + 1);
+        }
+    }
+
+    public void deleteSession(Long id) {
+        Session session = sessionRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Sesiunea " + id + " nu exista"));
+
+        session.getWeek().getSessions().remove(session);
+    }
+
+    public void deleteItem(Long id) {
+        Item item = itemRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Itemul " + id + " nu exista"));
+
+        List<Item> items = item.getSession().getItems();
+        items.remove(item);
+
+        for (int i = 0; i < items.size(); i++) {
+            items.get(i).setPosition(i);
+        }
     }
 }
