@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Jurnal de antrenament</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside>
+    <h1>Jurnal de antrenament</h1>
+    <ul id="program-list"></ul>
+
+    <h3>Workout program nou</h3>
+    <form onsubmit="createProgram(event)">
+        <input name="name" placeholder="nume" required>
+        <input name="goal" placeholder="obiectiv (opțional)">
+        <select name="level">
+            <option value="">nivel (opțional)</option>
+            <option>BEGINNER</option>
+            <option>INTERMEDIATE</option>
+            <option>ADVANCED</option>
+        </select>
+        <button>+ Program</button>
+    </form>
+</aside>
+
+<main id="main">
+    <p class="muted">Alege un program din stânga sau creează unul nou.</p>
+</main>
+
+<script>
+    let programs = [];                          // lista din stanga
+    let program = null;                         // programul afisat, cu tot arborele
+    let selected = null;                        // {kind, id}: elementul in care adaugam
+    let summary = null;                         // summary-ul afisat (null = ascuns)
+    let error = '';
+
+    // pentru fiecare nivel: unde sunt copiii si ce tip au
+    const CHILDREN   = {program: 'weeks', week: 'sessions', session: 'items'};
+    const CHILD_KIND = {program: 'week',  week: 'session',  session: 'item'};
+
+    // ---------- server ----------
+
+    async function api(method, url, body) {
+        const response = await fetch('/api' + url, {
+            method,
+            headers: body ? {'Content-Type': 'application/json'} : {},
+            body: body ? JSON.stringify(body) : undefined
+        });
+        const text = await response.text();               // DELETE raspunde 204, fara corp
+        const data = text ? JSON.parse(text) : null;
+        if (!response.ok) throw new Error(data.error || 'eroare ' + response.status);
+        return data;
+    }
+
+    // ruleaza o actiune, afiseaza eroarea daca apare, apoi redeseneaza pagina
+    async function run(action) {
+        error = '';
+        try { await action(); } catch (e) { error = e.message; }
+        render();
+    }
+
+    async function reload() {
+        programs = await api('GET', '/programs');
+        if (program) {
+            program = await api('GET', '/programs/' + program.id);
+            if (summary) summary = await api('GET', '/programs/' + program.id + '/summary');
+        }
+    }
+
+    // ---------- actiuni ----------
+
+    function openProgram(id) {
+        run(async () => {
+            program = {id};
+            summary = null;
+            selected = {kind: 'program', id};
+            await reload();
+        });
+    }
+
+    function createProgram(event) {
+        event.preventDefault();
+        const form = event.target;
+        run(async () => {
+            const created = await api('POST', '/programs', formToObject(form));
+            form.reset();
+            program = {id: created.id};
+            summary = null;
+            selected = {kind: 'program', id: created.id};
+            await reload();
+        });
+    }
+
+    function select(kind, id) {
+        selected = {kind, id};
+        error = '';
+        render();
+    }
+
+    // formularul de jos: adauga un copil elementului selectat
+    function add(event, url) {
+        event.preventDefault();
+        run(async () => {
+            const created = await api('POST', url, formToObject(event.target));
+            // saptamana / workout-ul nou devine selectat, ca sa poti continua direct in el
+            if (selected.kind !== 'session') {
+                selected = {kind: CHILD_KIND[selected.kind], id: created.id};
+            }
+            await reload();
+        });
+    }
+
+    // formularul de modificare: trimite valorile noi pentru elementul selectat
+    function update(event, url) {
+        event.preventDefault();
+        run(async () => {
+            await api('PUT', url, formToObject(event.target));
+            await reload();
+        });
+    }
+
+    // stergere cu confirmare; parent = ce se selecteaza dupa (null = programul a disparut)
+    function remove(url, question, parent) {
+        if (!confirm(question)) return;
+        run(async () => {
+            await api('DELETE', url);
+            if (parent === null) {
+                program = null;
+                summary = null;
+                selected = null;
+            } else if (parent) {
+                selected = parent;
+            }
+            await reload();
+        });
+    }
+
+    function toggleSummary() {
+        run(async () => {
+            summary = summary ? null : await api('GET', '/programs/' + program.id + '/summary');
+        });
+    }
+
+    function formToObject(form) {
+        const object = {};
+        for (const [key, value] of new FormData(form)) {
+            if (value === '') continue;
+            object[key] = form.elements[key].type === 'number' ? Number(value) : value;
+        }
+        return object;
+    }
+
+    // ---------- afisare ----------
+
+    function render() {
+        document.getElementById('program-list').innerHTML = programs.map(p => `
+            <li class="${program && program.id === p.id ? 'active' : ''}" onclick="openProgram(${p.id})">
+                ${esc(p.name)} <span class="muted">${p.weekCount} săpt. · ${p.sessionCount} workout-uri</span>
+            </li>`).join('');
+
+        document.getElementById('main').innerHTML = program && program.weeks
+            ? `${renderNode(program, 'program')}
+               ${renderAddPanel()}`
+            : '<p class="muted">Alege un program din stânga sau creează unul nou.</p>';
+    }
+
+    // deseneaza un nod si, recursiv, toti copiii lui (Program -> Week -> Session -> Item)
+    function renderNode(node, kind) {
+        if (kind === 'item') return renderItem(node);
+
+        const isSelected = selected.kind === kind && selected.id === node.id;
+        const children = node[CHILDREN[kind]];
+        return `
+            <div class="node ${kind} ${isSelected ? 'selected' : ''}">
+                <div class="node-header" onclick="select('${kind}', ${node.id})">${renderTitle(node, kind)}</div>
+                ${kind === 'program' && summary ? renderSummary() : ''}
+                <div class="children">
+                    ${children.map(child => renderNode(child, CHILD_KIND[kind])).join('')
+                      || `<p class="muted">${EMPTY[kind]}</p>`}
+                </div>
+            </div>`;
+    }
+
+    const EMPTY = {
+        program: 'Nicio săptămână încă.',
+        week: 'Niciun workout în această săptămână.',
+        session: 'Niciun exercițiu încă.'
+    };
+
+    function renderTitle(node, kind) {
+        if (kind === 'program') {
+            const details = [node.goal, node.level].filter(Boolean).map(esc).join(' · ');
+            return `<button class="summary-btn" onclick="event.stopPropagation(); toggleSummary()">
+                        ${summary ? 'Ascunde summary' : 'Summary'}</button>
+                    <span class="tag">Workout program</span>
+                    <h2>${esc(node.name)}</h2>
+                    <span class="muted">${details}</span>`;
+        }
+        if (kind === 'week') {
+            return `<span class="tag">Săptămâna ${node.number}</span>
+                    ${formatDate(node.startDate)} – ${formatDate(node.endDate)}
+                    ${node.focus ? ' · ' + esc(node.focus) : ''}`;
+        }
+        return `<span class="tag">Workout</span>
+                ${formatDay(node.date)} – <strong>${esc(node.name)}</strong>`;
+    }
+
+    function renderItem(item) {
+        const deleteBtn = `<button class="item-delete" title="Șterge"
+                              onclick="remove('/items/${item.id}', 'Ștergi acest element?')">×</button>`;
+        return `<div class="item">${renderItemContent(item)} ${deleteBtn}</div>`;
+    }
+
+    function renderItemContent(item) {
+        switch (item.type) {
+            case 'REPS_SETS':
+                return `<span class="label">Exercițiu</span>
+                        <strong>${esc(item.exerciseName)}</strong> ${item.sets} x ${item.reps} @ ${item.weightKg} kg`;
+            case 'NOTE':
+                return `<span class="label">Notiță</span> ${esc(item.text)}`;
+            case 'IMAGE':
+                return `<span class="label">Imagine</span>
+                        <a href="${safeUrl(item.url)}" target="_blank">${esc(item.caption || 'imagine')}</a>`;
+            case 'CALORIES':
+                return `<span class="label">Calorii</span> ${item.kcal} kcal`;
+        }
+        return '';
+    }
+
+    // un singur formular; campurile depind de ce e selectat
+    function renderAddPanel() {
+        const node = findSelected();
+        let editTitle, editForm, title, form;
+
+        // ---- modificare: formular completat cu valorile curente ----
+        if (selected.kind === 'program') {
+            editTitle = `Modifici programul <strong>${esc(node.name)}</strong>`;
+            editForm = `<form onsubmit="update(event, '/programs/${node.id}')">
+                        <input name="name" value="${esc(node.name)}" placeholder="nume" required>
+                        <input name="goal" value="${esc(node.goal)}" placeholder="obiectiv (opțional)">
+                        <select name="level">
+                            <option value="">nivel (opțional)</option>
+                            ${['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].map(level =>
+                                `<option ${node.level === level ? 'selected' : ''}>${level}</option>`).join('')}
+                        </select>
+                        <input name="description" value="${esc(node.description)}" placeholder="descriere (opțional)">
+                        <button>Salvează</button>
+                        <button type="button" class="delete-btn"
+                                onclick="remove('/programs/${node.id}', 'Ștergi programul cu toate săptămânile lui?', null)">Șterge programul</button>
+                    </form>`;
+        } else if (selected.kind === 'week') {
+            editTitle = `Modifici <strong>Săptămâna ${node.number}</strong>`;
+            editForm = `<form onsubmit="update(event, '/weeks/${node.id}')">
+                        <input name="startDate" type="date" value="${node.startDate}">
+                        <input name="focus" value="${esc(node.focus)}" placeholder="focus (opțional)">
+                        <button>Salvează</button>
+                        <button type="button" class="delete-btn"
+                                onclick="remove('/weeks/${node.id}', 'Ștergi săptămâna cu toate workout-urile ei?', {kind: 'program', id: ${program.id}})">Șterge săptămâna</button>
+                    </form>`;
+        } else {
+            const week = program.weeks.find(w => w.sessions.some(s => s.id === node.id));
+            editTitle = `Modifici workout-ul <strong>${esc(node.name)}</strong>`;
+            editForm = `<form onsubmit="update(event, '/sessions/${node.id}')">
+                        <input name="name" value="${esc(node.name)}" placeholder="nume" required>
+                        <input name="date" type="date" value="${node.date}">
+                        <button>Salvează</button>
+                        <button type="button" class="delete-btn"
+                                onclick="remove('/sessions/${node.id}', 'Ștergi workout-ul cu tot ce conține?', {kind: 'week', id: ${week.id}})">Șterge workout-ul</button>
+                    </form>`;
+        }
+
+        // ---- adaugare: copil nou in elementul selectat ----
+        if (selected.kind === 'program') {
+            title = `Adaugi o săptămână în <strong>${esc(node.name)}</strong>`;
+            form = `<form onsubmit="add(event, '/programs/${node.id}/weeks')">
+                        <input name="startDate" type="date" value="${today()}">
+                        <input name="focus" placeholder="focus (opțional)">
+                        <button>+ Săptămână nouă</button>
+                    </form>`;
+        } else if (selected.kind === 'week') {
+            title = `Adaugi un workout în <strong>Săptămâna ${node.number}</strong>`;
+            form = `<form onsubmit="add(event, '/weeks/${node.id}/sessions')">
+                        <input name="name" placeholder="nume (ex. Push)" required>
+                        <input name="date" type="date" value="${today()}">
+                        <button>+ Workout nou</button>
+                    </form>`;
+        } else {
+            title = `Adaugi în workout-ul <strong>${esc(node.name)}</strong> (${formatDay(node.date)})`;
+            form = `<form onsubmit="add(event, '/sessions/${node.id}/items')">
+                        <select name="type" onchange="this.form.querySelector('.fields').innerHTML = ITEM_FIELDS[this.value]">
+                            <option value="REPS_SETS">Exercițiu</option>
+                            <option value="NOTE">Notiță</option>
+                            <option value="IMAGE">Imagine</option>
+                            <option value="CALORIES">Calorii</option>
+                        </select>
+                        <span class="fields">${ITEM_FIELDS.REPS_SETS}</span>
+                        <button>+ Adaugă</button>
+                    </form>`;
+        }
+
+        return `<div class="add-panel">
+                    <p class="muted">Click pe program, săptămână sau workout ca să-l selectezi.</p>
+                    <p>${editTitle}</p>
+                    ${editForm}
+                    <p>${title}</p>
+                    ${form}
+                    ${error ? `<p class="error">${esc(error)}</p>` : ''}
+                </div>`;
+    }
+
+    const ITEM_FIELDS = {
+        REPS_SETS: `<input name="exerciseName" placeholder="exercițiu" required>
+                    <input name="sets" type="number" min="1" placeholder="serii" required>
+                    <input name="reps" type="number" min="1" placeholder="repetări" required>
+                    <input name="weightKg" type="number" min="0" step="0.5" placeholder="kg" required>`,
+        NOTE:      `<input name="text" placeholder="notiță" required>`,
+        IMAGE:     `<input name="url" placeholder="link imagine" required>
+                    <input name="caption" placeholder="descriere (opțional)">`,
+        CALORIES:  `<input name="kcal" type="number" min="0" placeholder="kcal" required>`
+    };
+
+    // gaseste in arbore elementul selectat (daca a disparut, revine la program)
+    function findSelected() {
+        if (selected.kind === 'week') {
+            const week = program.weeks.find(w => w.id === selected.id);
+            if (week) return week;
+        }
+        if (selected.kind === 'session') {
+            const session = program.weeks.flatMap(w => w.sessions).find(s => s.id === selected.id);
+            if (session) return session;
+        }
+        selected = {kind: 'program', id: program.id};
+        return program;
+    }
+
+    function renderSummary() {
+        const s = summary;
+        return `
+            <section class="summary">
+                <p>${s.weeksCount} săptămâni · ${s.sessionsCount} workout-uri · ${s.avgSessionsPerWeek} workout-uri/săpt ·
+                   volum total <strong>${s.totalVolumeKg} kg</strong> ·
+                   <strong>${s.totalCalories} kcal</strong> (${s.avgCaloriesPerSession} kcal/workout)</p>
+                <table>
+                    <tr><th>Săptămâna</th><th>Workout-uri</th><th>Volum (kg)</th><th>Calorii</th></tr>
+                    ${s.perWeek.map(w => `<tr><td>${w.number}</td><td>${w.sessions}</td>
+                        <td>${w.volumeKg}</td><td>${w.calories}</td></tr>`).join('')}
+                </table>
+                <table>
+                    <tr><th>Exercițiu</th><th>Prima (kg)</th><th>Ultima (kg)</th><th>Progres</th></tr>
+                    ${s.perExercise.map(e => `<tr><td>${esc(e.exerciseName)}</td><td>${e.firstMaxWeightKg}</td>
+                        <td>${e.lastMaxWeightKg}</td>
+                        <td>${e.changePercent === null ? '–' : (e.changePercent > 0 ? '+' : '') + e.changePercent + '%'}</td></tr>`).join('')}
+                </table>
+            </section>`;
+    }
+
+    // ---------- utilitare ----------
+
+    function esc(text) {
+        return String(text ?? '').replace(/[&<>"']/g, c =>
+            ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+    }
+
+    function safeUrl(url) {
+        return /^https?:\/\//i.test(url) ? esc(url) : '#';
+    }
+
+    function formatDate(isoDate) {
+        return new Date(isoDate + 'T00:00').toLocaleDateString('ro-RO', {day: 'numeric', month: 'short'});
+    }
+
+    function formatDay(isoDate) {
+        return new Date(isoDate + 'T00:00').toLocaleDateString('ro-RO', {weekday: 'long', day: 'numeric', month: 'short'});
+    }
+
+    function today() {
+        return new Date().toLocaleDateString('sv-SE');   // yyyy-mm-dd
+    }
+
+    run(reload);
+</script>
+</body>
+</html>
