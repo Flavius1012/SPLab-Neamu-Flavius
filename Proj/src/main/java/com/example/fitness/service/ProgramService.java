@@ -1,5 +1,6 @@
 package com.example.fitness.service;
 
+import com.example.fitness.dto.ProgramListItem;
 import com.example.fitness.exception.NotFoundException;
 import com.example.fitness.model.Program;
 import com.example.fitness.model.Session;
@@ -10,10 +11,12 @@ import com.example.fitness.repository.ProgramRepository;
 import com.example.fitness.repository.SessionRepository;
 import com.example.fitness.repository.WeekRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @Transactional
@@ -27,6 +30,29 @@ public class ProgramService {
 
     public Program createProgram(Program program) {
         return programRepository.save(program);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProgramListItem> getAllPrograms() {
+        return programRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(program -> new ProgramListItem(
+                        program.getId(),
+                        program.getName(),
+                        program.getGoal(),
+                        program.getLevel(),
+                        program.getWeeks().size(),
+                        program.getWeeks().stream()
+                                .mapToInt(week -> week.getSessions().size())
+                                .sum()
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Program getProgram(Long id) {
+        return programRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Programul " + id + " nu exista"));
     }
 
     public Week addWeek(Long programId, Week week) {

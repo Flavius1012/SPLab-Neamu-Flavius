@@ -1,5 +1,6 @@
 package com.example.fitness.controller;
 
+import com.example.fitness.dto.ProgramListItem;
 import com.example.fitness.model.Program;
 import com.example.fitness.model.Session;
 import com.example.fitness.model.Week;
@@ -10,12 +11,24 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
 public class ProgramController {
 
     private final ProgramService programService;
+
+    @GetMapping("/programs")
+    public List<ProgramListItem> getAllPrograms() {
+        return programService.getAllPrograms();
+    }
+
+    @GetMapping("/programs/{id}")
+    public Program getProgram(@PathVariable Long id) {
+        return programService.getProgram(id);
+    }
 
     @PostMapping("/programs")
     @ResponseStatus(HttpStatus.CREATED)
