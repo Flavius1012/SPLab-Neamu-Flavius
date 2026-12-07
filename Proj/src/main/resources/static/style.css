@@ -1,0 +1,105 @@
+body {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    color: #222;
+}
+
+aside { padding: 16px; background: #f4f4f4; border-right: 1px solid #ddd; }
+main  { padding: 16px 24px 0; }
+
+h1 { font-size: 18px; margin-top: 0; }
+h2 { font-size: 22px; margin: 2px 0; }
+h3 { font-size: 14px; margin: 20px 0 8px; }
+
+.muted { color: #888; font-weight: normal; }
+.error { color: #b00020; margin: 6px 0 0; }
+
+input, select, button { font: inherit; padding: 4px 8px; }
+input[type="number"] { width: 70px; }
+button { cursor: pointer; }
+
+/* lista de programe */
+#program-list { list-style: none; padding: 0; margin: 0; }
+#program-list li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+#program-list li span { display: block; font-size: 12px; }
+#program-list li:hover { background: #e6e6e6; }
+#program-list li.active { background: #dbe9ff; }
+aside form { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- ierarhia: Program > Saptamana > Workout > item ---------- */
+
+.node-header { cursor: pointer; padding: 6px 10px; }
+.node-header:hover { background: rgba(0, 0, 0, 0.04); }
+
+/* eticheta nivelului: SAPTAMANA 3, WORKOUT */
+.tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-right: 6px;
+    color: white;
+}
+
+/* nivel 1: programul = antetul paginii, fara culoare */
+.node.program > .node-header { padding: 0 0 10px; border-bottom: 1px solid #000; }
+.node.program > .node-header .tag {
+    padding: 0;
+    color: #888;
+    font-size: 12px;
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.node.program > .children { padding-top: 12px; }
+
+/* nivel 2: saptamana = bloc mare */
+.node.week { border: 1px solid #b9cdf0; border-radius: 6px; margin-bottom: 12px; background: #f5f8ff; }
+.node.week > .node-header { font-size: 15px; border-bottom: 1px solid #b9cdf0; }
+.node.week > .node-header .tag { background: #3b6fd8; }
+.node.week > .children { padding: 8px 10px 8px 24px; }
+
+/* nivel 3: workout-ul = bloc mai mic, in interiorul saptamanii */
+.node.session { border: 1px solid #bfe0c8; border-radius: 6px; margin-bottom: 8px; background: white; }
+.node.session > .node-header .tag { background: #2e9a50; }
+.node.session > .children { padding: 2px 10px 8px 24px; }
+
+/* nivel 4: itemii workout-ului */
+.item { padding: 2px 0; }
+.label { display: inline-block; width: 70px; font-size: 12px; color: #777; }
+
+/* elementul selectat (in care adaugam) */
+.node.selected > .node-header { outline: 2px solid #f0a500; outline-offset: -2px; background: #fff7e0; }
+.node.program.selected > .node-header { outline: none; background: none; }   /* programul ramane fara culoare */
+
+/* formularul unic, lipit de partea de jos a ecranului */
+.add-panel {
+    position: sticky;
+    bottom: 0;
+    margin: 16px -24px 0;
+    padding: 10px 24px 14px;
+    background: #fff7e0;
+    border-top: 2px solid #f0a500;
+}
+.add-panel p { margin: 0 0 6px; }
+.add-panel form { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.add-panel .fields { display: contents; }
+
+/* stergere */
+.delete-btn { margin-left: auto; color: #b00020; }
+.item-delete { padding: 0 6px; border: none; background: none; color: #aaa; font-size: 16px; line-height: 1; }
+.item-delete:hover { color: #b00020; }
+
+/* summary */
+.summary-btn { float: right; }
+.summary { background: #f8f8f8; border: 1px solid #ddd; border-radius: 6px; padding: 8px 14px; margin: 12px 0 0; }
+table { border-collapse: collapse; margin: 6px 16px 8px 0; display: inline-table; vertical-align: top; }
+th, td { border: 1px solid #ddd; padding: 3px 10px; text-align: left; }
+th { background: #eee; }
