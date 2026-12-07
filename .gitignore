@@ -32,3 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 logs/
+### Claude (design, planuri, fisiere de lucru) ###
+docs/
+.superpowers/
+.claude/

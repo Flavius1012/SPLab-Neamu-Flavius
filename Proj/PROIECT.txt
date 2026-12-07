@@ -1,0 +1,34 @@
+Workout & Fitness Journal
+
+
+O aplicatie in care se tine evidenta unor antrenamente. Se inregistreaza ce am lucrat si se poate vedea
+istoricul si progresul in timp.
+
+Structura de tip arbore
+-----------------------
+Program -> Week -> Session -> Item
+
+  Program   un program de antrenament cu obiectiv si nivel
+  Week      o saptamana lucrata (Week 1, 2, 3 ... numerotate automat)
+  Session   un antrenament dintr-o zi (ex. "Push", 1 dec)
+  Item      frunzele arborelui, de 4 tipuri:
+              - Exercise Note : o notita text (ex. "coatele la 45 de grade")
+              - Form Image    : link spre o imagine cu forma corecta
+              - Reps/Sets     : exercitiu, serii, repetari, greutate (kg)
+              - Calories      : calorii arse in sesiune
+
+Functionalitati
+---------------
+  add      adaugare program, saptamana, sesiune si item
+  view     lista programelor si arborele complet al unui program
+  summary  statistici pentru un program:
+             - numar de saptamani si sesiuni, media de sesiuni pe saptamana
+             - volum total (serii x repetari x kg) si calorii totale
+             - progresul pe fiecare saptamana
+             - progresul pe fiecare exercitiu (prima vs ultima greutate maxima)
+
+Rulare
+------
+  Din folderul Proj:  ./mvnw spring-boot:run
+  Aplicatia:          http://localhost:8081
+  Consola H2:         http://localhost:8081/h2-console  (jdbc:h2:file:~/h2db/fitnessdb, user sa)
