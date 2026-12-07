@@ -1,5 +1,6 @@
 package com.example.fitness.model.item;
 
+import com.example.fitness.visitor.Visitor;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Min;
@@ -27,4 +28,9 @@ public class RepsSets extends Item {
 
     @PositiveOrZero(message = "greutatea nu poate fi negativa")
     private double weightKg;
+
+    @Override
+    public void accept(Visitor visitor) {
+        visitor.visit(this);
+    }
 }

@@ -1,6 +1,7 @@
 package com.example.fitness.model.item;
 
 import com.example.fitness.model.Session;
+import com.example.fitness.visitor.TrainingNode;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -25,7 +26,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-public abstract class Item {
+public abstract class Item implements TrainingNode {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
